@@ -140,4 +140,13 @@ class CategoryAndPollTest extends TestCase
         $this->expectException(\LogicException::class);
         $log->delete();
     }
+
+    public function test_line_breaks_count_as_one_character_in_description(): void
+    {
+        $text = str_repeat("a\r\n", 999).'ab'; // 2000 символов с точки зрения пользователя
+
+        $this->actingAs($this->user())->post('/admin/polls', $this->pollData(['description' => $text]))
+            ->assertSessionHasNoErrors();
+        $this->assertSame(2000, mb_strlen(Poll::sole()->description));
+    }
 }

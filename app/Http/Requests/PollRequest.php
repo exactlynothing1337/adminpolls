@@ -40,6 +40,11 @@ class PollRequest extends FormRequest
         }
 
         $this->merge(['questions' => $questions]);
+
+        // Браузер шлёт переводы строк как CRLF: без нормализации лимит 2000 срабатывал бы раньше.
+        if (is_string($description = $this->input('description'))) {
+            $this->merge(['description' => str_replace("\r\n", "\n", $description)]);
+        }
     }
 
     public function rules(): array
