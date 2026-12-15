@@ -4,7 +4,13 @@ Laravel 12, PHP 8.2+, MySQL 8.
 Вариант: код ссылки — 12 символов `[a-f0-9]`, часовой пояс `Asia/Bishkek`, порог 2 с на вопрос,
 дополнительная функция **G — автозакрытие и автопубликация по расписанию**.
 
-## Запуск
+## Запуск на Windows (OSPanel)
+
+Создайте базу `admin_polls` (MySQL 8) и запустите `setup.bat` из консоли OSPanel.
+Скрипт проверит файлы, создаст `.env`, развернёт базу и запустит сервер.
+Для `php artisan test` нужна ещё база `admin_polls_test`.
+
+## Запуск вручную
 
 Нужны PHP 8.2+ (расширения mbstring, xml, pdo_mysql, curl, zip), Composer и MySQL 8.
 
@@ -17,7 +23,7 @@ GRANT ALL ON admin_polls_test.* TO 'polls'@'localhost';
 ```
 
 ```bash
-composer install            # создаст composer.lock — закоммитьте его
+composer install
 cp .env.example .env        # при необходимости поправьте доступ к БД
 php artisan key:generate
 php artisan migrate:fresh --seed
