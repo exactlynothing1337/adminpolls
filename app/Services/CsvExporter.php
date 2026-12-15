@@ -11,6 +11,7 @@ class CsvExporter
 {
     public function stream(Poll $poll, array $filters): void
     {
+        set_time_limit(0); // 50 000 строк могут выгружаться дольше стандартных 30 с.
         $out = fopen('php://output', 'w');
         fwrite($out, "\xEF\xBB\xBF");
 
