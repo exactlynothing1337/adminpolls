@@ -1,59 +1,68 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Admin Polls — вариант 7
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Laravel 12, PHP 8.2+, MySQL 8.
+Вариант: код ссылки — 12 символов `[a-f0-9]`, часовой пояс `Asia/Bishkek`, порог 2 с на вопрос,
+дополнительная функция **G — автозакрытие и автопубликация по расписанию**.
 
-## About Laravel
+## Запуск
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+Нужны PHP 8.2+ (расширения mbstring, xml, pdo_mysql, curl, zip), Composer и MySQL 8.
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+```sql
+CREATE DATABASE admin_polls CHARACTER SET utf8mb4;
+CREATE DATABASE admin_polls_test CHARACTER SET utf8mb4;
+CREATE USER 'polls'@'localhost' IDENTIFIED BY 'secret';
+GRANT ALL ON admin_polls.* TO 'polls'@'localhost';
+GRANT ALL ON admin_polls_test.* TO 'polls'@'localhost';
+```
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+```bash
+composer install            # создаст composer.lock — закоммитьте его
+cp .env.example .env        # при необходимости поправьте доступ к БД
+php artisan key:generate
+php artisan migrate:fresh --seed
+php artisan serve           # http://localhost:8000/admin
+php artisan schedule:work   # во втором терминале: задачи по расписанию
+```
 
-## Learning Laravel
+`APP_URL` должен совпадать с адресом сайта. На сервере вместо `schedule:work` — cron:
+`* * * * * php /path/artisan schedule:run`.
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework. You can also check out [Laravel Learn](https://laravel.com/learn), where you will be guided through building a modern Laravel application.
+| Роль | Логин | Пароль |
+|---|---|---|
+| Администратор | admin | toor |
+| Аналитик | analyst | an@lyst-2026 |
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+## Команды
 
-## Laravel Sponsors
+```bash
+php artisan test                            # тесты на базе admin_polls_test
+php artisan polls:auto-status               # автозакрытие и автопубликация вручную
+php artisan polls:fake-responses 2 50000    # случайные ответы для опроса 2
+```
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+## API
 
-### Premium Partners
+Токен создаётся на странице «API-токены» и показывается один раз.
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+```bash
+curl -H "Authorization: Bearer <токен>" http://localhost:8000/api/polls/1/stats
+```
 
-## Contributing
+401 — нет токена или он отозван; 404 — опроса нет или он удалён; 429 — больше 60 запросов в минуту.
+Если средних/медианных значений нет (никто не ответил), возвращается `0`.
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+## Структура
 
-## Code of Conduct
+- `app/Services` — бизнес-логика: опросы, ссылки, прохождение, статистика, CSV
+- `app/Http/Requests` — валидация; `app/Policies` и Gate `manage` — права
+- `app/Observers/AuditObserver.php` — журнал действий
+- `tests/Feature` — feature-тесты
+- `db-dump.sql`, `ERD_scheme.png`, `DECISIONS.md`, `AI_USAGE.md`
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+## Принятые допущения
 
-## Security Vulnerabilities
-
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
-
-## License
-
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+- Аналитику доступны только разделы из задания: опросы, ответы, статистика, журнал, CSV.
+  Категории, ссылки и токены — 403.
+- Удалённые ссылки хранятся с `deleted_at`: код не выдаётся повторно, ответы не теряются.
+- Отправка без действующего токена формы не сохраняется (возврат к форме).
