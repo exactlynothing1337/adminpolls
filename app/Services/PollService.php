@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Poll;
 use App\Models\Question;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -31,7 +32,8 @@ class PollService
     public function create(array $data): Poll
     {
         return DB::transaction(function () use ($data) {
-            $poll = Poll::create($data);
+            // Явно отделяем вопросы: внутри db:seed защита mass assignment отключена.
+            $poll = Poll::create(Arr::except($data, 'questions'));
             $this->replaceStructure($poll, $data['questions']);
 
             return $poll;
@@ -48,7 +50,7 @@ class PollService
             $poll->load('questions.options');
 
             if ($level === self::FULL) {
-                $poll->update($data);
+                $poll->update(Arr::except($data, 'questions'));
                 $this->replaceStructure($poll, $data['questions']);
 
                 return $poll;
@@ -56,7 +58,7 @@ class PollService
 
             $this->assertAllowedChanges($poll, $data, $level);
             unset($data['auto_publish']);
-            $poll->update($data);
+            $poll->update(Arr::except($data, 'questions'));
             $this->updateTexts($poll, $data['questions'], $level);
 
             return $poll;
