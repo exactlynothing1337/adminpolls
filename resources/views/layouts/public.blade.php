@@ -6,5 +6,5 @@
     <title>@yield('title', 'Опрос')</title>
     <link rel="stylesheet" href="/app.css">
 </head>
-<body><main class="narrow">@yield('content')</main></body>
+<body><main class="narrow"><p class="public-brand">Admin Polls</p>@yield('content')</main></body>
 </html>

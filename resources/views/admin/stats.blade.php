@@ -10,7 +10,7 @@
     <div class="field"><label>По</label><input type="date" name="to" value="{{ $filters['to'] ?? '' }}"></div>
     <button class="btn">Показать</button>
 </form>
-<p>Всего прохождений без исключённых: {{ $stats['total'] }}</p>
+<div class="card stat"><b>{{ $stats['total'] }}</b><span>Всего прохождений без исключённых</span></div>
 @foreach ($stats['questions'] as $q)
     <div class="card q">
         <h2>{{ $q['text'] }} ({{ \App\Models\Question::TYPES[$q['type']] }}) — ответили {{ $q['answered'] }}</h2>
